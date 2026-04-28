@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  users User[]
+}
+
+model User {
+  id             Int       @id @default(autoincrement())
+  email          String    @unique
+  phone          String?   @unique
+  password       String
+  name           String?
+  roleId         Int
+  role           Role      @relation(fields: [roleId], references: [id])
+  freelancer     FreelancerProfile?
+  bookings       Booking[] @relation("customerBookings")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model FreelancerProfile {
+  id            Int      @id @default(autoincrement())
+  userId        Int      @unique
+  user          User     @relation(fields: [userId], references: [id])
+  bio           String?
+  hourlyRate    Float?
+  fixedRate     Float?
+  radiusKm      Int?     @default(20)
+  services      Service[]
+  reviews       Review[]
+}
+
+model Service {
+  id          Int      @id @default(autoincrement())
+  freelancer  FreelancerProfile @relation(fields: [freelancerId], references: [id])
+  freelancerId Int
+  title       String
+  description String
+  price       Float
+  category    String
+  createdAt   DateTime @default(now())
+}
+
+model JobPost {
+  id          Int      @id @default(autoincrement())
+  customer    User     @relation(fields: [customerId], references: [id])
+  customerId  Int
+  title       String
+  description String
+  budget      Float?
+  category    String
+  location    String
+  deadline    DateTime?
+  createdAt   DateTime @default(now())
+}
+
+model Proposal {
+  id         Int     @id @default(autoincrement())
+  jobId      Int
+  job        JobPost @relation(fields: [jobId], references: [id])
+  freelancerId Int
+  freelancer FreelancerProfile @relation(fields: [freelancerId], references: [id])
+  cover      String
+  price      Float
+  createdAt  DateTime @default(now())
+}
+
+model Booking {
+  id          Int     @id @default(autoincrement())
+  serviceId   Int
+  service     Service @relation(fields: [serviceId], references: [id])
+  customerId  Int
+  customer    User    @relation("customerBookings", fields: [customerId], references: [id])
+  status      String  @default("pending")
+  amount      Float
+  escrowId    String?
+  createdAt   DateTime @default(now())
+}
+
+model Chat {
+  id        Int      @id @default(autoincrement())
+  booking   Booking? @relation(fields: [bookingId], references: [id])
+  bookingId Int?
+  messages  Message[]
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  chatId    Int
+  chat      Chat     @relation(fields: [chatId], references: [id])
+  senderId  Int
+  sender    User     @relation(fields: [senderId], references: [id])
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Wallet {
+  id       Int    @id @default(autoincrement())
+  userId   Int    @unique
+  user     User   @relation(fields: [userId], references: [id])
+  balance  Float  @default(0)
+}
+
+model Transaction {
+  id          Int     @id @default(autoincrement())
+  walletId    Int
+  wallet      Wallet  @relation(fields: [walletId], references: [id])
+  amount      Float
+  type        String
+  meta        Json?
+  createdAt   DateTime @default(now())
+}
+
+model Review {
+  id          Int     @id @default(autoincrement())
+  freelancerId Int
+  freelancer  FreelancerProfile @relation(fields: [freelancerId], references: [id])
+  customerId  Int
+  customer    User    @relation(fields: [customerId], references: [id])
+  rating      Int
+  comment     String?
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  user      User    @relation(fields: [userId], references: [id])
+  title     String
+  body      String
+  read      Boolean @default(false)
+  meta      Json?
+  createdAt DateTime @default(now())
+}
+
+model AdminLog {
+  id        Int     @id @default(autoincrement())
+  adminId   Int
+  action    String
+  meta      Json?
+  createdAt DateTime @default(now())
+}
